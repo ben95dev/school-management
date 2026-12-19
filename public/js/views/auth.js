@@ -1,0 +1,15 @@
+/* VUE CONNEXION : connexion, mot de passe oublié, réinitialisation, changement obligatoire.
+   Expose : loginView()   Utilise : S.lmode, S.loginTab, SCHOOLS ; actions dans api.js */
+function loginView() {
+   const m = S.user && S.user.must ? "change" : (S.lmode || "login"), pers = S.loginTab === "pers";
+   const HU = [["#0a1f8f", "#1747e6"], ["#4a1a9e", "#7c3aed"], ["#075e54", "#0e9f8e"], ["#9a4a07", "#e07b1a"]], hc = HU[Math.max(0, SCHOOLS.findIndex(s => S.school && s.id === S.school.id)) % 4];
+   const head = `<header class="top" style="background:linear-gradient(135deg,${hc[0]},${hc[1]} 60%,#22b6d8)"><h1>${S.school ? S.school.n : "School Management"}</h1><p>${S.school ? S.school.l : "Application de gestion scolaire"}</p></header>`;
+   const sel = `<label for="sc">Établissement</label><select id="sc">${SCHOOLS.map(s => `<option value="${s.id}" ${S.school && s.id === S.school.id ? "selected" : ""}>${s.n} — ${s.l}</option>`).join("")}</select>`;
+   const pw = (id, l, ac) => `<label for="${id}">${l}</label><input id="${id}" type="password" autocomplete="${ac}">`;
+   if (m === "change") return head + `<div class="login"><h2>Choisissez votre mot de passe</h2><p class="mute">Votre mot de passe est provisoire. Il doit contenir au moins 8 caractères.</p>${pw("p0", "Mot de passe actuel", "current-password")}${pw("p1", "Nouveau mot de passe", "new-password")}${pw("p2", "Confirmer le nouveau mot de passe", "new-password")}<button class="btn" data-a="chpw">Enregistrer</button></div>`;
+   if (m === "forgot") return head + `<div class="login"><button class="back" data-a="lmode" data-v="login">‹ Retour</button><h2>Mot de passe oublié</h2>${sel}<label for="mat">Matricule</label><input id="mat" autocomplete="username"><button class="btn" data-a="forgot">Recevoir un code</button><button class="btn alt" data-a="lmode" data-v="reset">J’ai déjà un code</button></div>`;
+   if (m === "reset") return head + `<div class="login"><button class="back" data-a="lmode" data-v="login">‹ Retour</button><h2>Nouveau mot de passe</h2>${sel}<label for="mat">Matricule</label><input id="mat"><label for="cd">Code à 6 chiffres</label><input id="cd" inputmode="numeric" maxlength="6">${pw("p1", "Nouveau mot de passe (8 caractères minimum)", "new-password")}<button class="btn" data-a="doreset">Changer le mot de passe</button></div>`;
+   return head + `<div class="login"><h2 style="margin:6px 0 2px">Bon retour !</h2><p class="mute" style="margin:0 0 12px">Connectez-vous pour accéder à votre espace.</p>
+<div class="seg"><button class="${pers ? "on" : ""}" data-a="lt" data-v="pers">Personnel</button><button class="${pers ? "" : "on"}" data-a="lt" data-v="el">Élève / Parent</button></div>${sel}
+<label for="mat">Matricule</label><input id="mat" placeholder="${pers ? "Ex : ENS-2024-001" : "Ex : ELV-2024-128"}" autocomplete="username">${pw("pw", "Mot de passe", "current-password")}
+<button class="btn" data-a="login">Se connecter</button><div class="grid2"><button class="btn alt" data-a="bio">Biométrie</button><button class="btn alt" data-a="lmode" data-v="forgot">Mot de passe oublié ?</button></div></div>`}

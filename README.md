@@ -1,29 +1,37 @@
-# School Management
+# School Management (application complète)
 
-Ouvrir `index.html` dans un navigateur (aucun serveur requis). Les données sont gardées dans le navigateur (localStorage).
+## Démarrage
+1. Installer Node.js 18 ou plus.
+2. Dans ce dossier : `npm install` puis `npm start`.
+3. Ouvrir http://localhost:3000
 
-## Connexion (mot de passe : 4 caractères minimum)
-| Matricule | Rôle |
-|---|---|
-| SUP-… | Super administrateur (réseau d'écoles) |
-| tout autre (ex. ADM-1) | Administrateur |
-| ENS-… | Enseignant titulaire |
-| SEC-… | Secrétariat |
-| CMP-… | Comptable |
-| ELV-2024-129 (onglet Élève / Parent) | Élève |
-| PAR-2024-130 (onglet Élève / Parent) | Parent de l'élève ELV-2024-130 |
+Au premier démarrage, le serveur crée `data/INITIAL_ACCOUNTS.txt` avec un compte par école
+(ADM-001) et le super administrateur (SUP-001). Les mots de passe sont provisoires : il faut les changer à la première connexion.
 
-## Architecture
-- `js/config.js` écoles (avec devise), rôles, menus, coefficients, frais
-- `js/state.js` état S, registres VIEWS / ACTIONS, sauvegarde (save/load)
-- `js/utils.js` formatage, calculs, aides partagées
-- `js/views/*.js` un fichier par domaine : il déclare ses écrans (VIEWS.x) et ses actions (ACTIONS.x)
-- `js/app.js` render(), événements (envoie vers ACTIONS), connexion
+##Écoles et statuts
+- 4 écoles de Bujumbura : Rohero, Ngagara, Kamenge, Kinindo. Une seule devise : le franc burundais (BIF).
+- Statuts de paiement : Payé (frais complets versés), En attente (versement partiel ou date limite non dépassée), En retard (rien versé après la date limite). L'administrateur règle les frais et la date limite dans Mon compte.
+- Si vous avez déjà lancé une version précédente, supprimez le dossier `data/` avant de relancer pour obtenir ces 4 écoles.
 
-Flux : clic -> ACTIONS -> modifie S -> render() -> save() + la vue lit S.
+## Comptes et rôles
+- SUP-001 : super administrateur (crée et met en pause les écoles, choisit la devise BIF, FCFA ou DA).
+- ADM-001 : administrateur de chaque école. Il voit dans Mon compte les identifiants provisoires des comptes créés
+  (élèves ELV-…, parents PAR-…, personnel ENS/SEC/CMP-…) et fixe les frais de scolarité.
+- Un élève ou parent n'est connecté qu'avec l'onglet « Élève / Parent » et ne reçoit que ses propres données.
 
-Ajouter un écran : créer `js/views/xxx.js` avec `VIEWS.xxx=()=>...` et `ACTIONS.yyy=...`, l'ajouter dans index.html avant app.js, puis dans TABS ou MENU (config.js).
-Brancher un serveur : remplacer save() et load() dans state.js par des appels API.
+## Ce qui est réel
+- Mots de passe hachés (scrypt), sessions signées (12 h), blocage après 5 essais ratés en 10 minutes.
+- Données séparées par école, droits d'écriture par rôle (le serveur filtre, pas seulement l'interface).
+- Mot de passe oublié : code à 6 chiffres valable 15 minutes, écrit dans `data/outbox.log`.
+- QR code de chaque reçu, qui ouvre `/verify/<école>/<n° de reçu>` (page publique de vérification).
+- Biométrie : l'empreinte ou le visage (WebAuthn) déverrouille un jeton propre à l'appareil. HTTPS ou localhost requis.
 
-## Limites connues
-Un seul jeu de données partagé entre écoles ; pas de vrai serveur ni de vrai contrôle des mots de passe.
+## À faire avant une vraie mise en production
+- Envoi réel des codes par SMS ou e-mail : brancher un fournisseur à l'endroit où `outbox.log` est écrit (server.js, route /api/forgot).
+- Servir en HTTPS, définir `NODE_ENV=production` (le code de réinitialisation n'est alors plus renvoyé à l'écran).
+- Sauvegarder régulièrement `data/db.json`. Ce stockage convient à quelques écoles ; au-delà, passer à PostgreSQL.
+- La vérification de la biométrie est faite sur l'appareil, pas par le serveur.
+
+## Structure
+- server/server.js : API et fichiers statiques
+- public/index.html, css/, js/config.js, state.js, utils.js, api.js, views/*.js, app.js : interface (voir les en-têtes de fichiers)
