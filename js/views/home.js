@@ -1,11 +1,8 @@
-/* VUE ACCUEIL : statistiques, classes, trimestre en cours.
-   Expose : home()
-   Utilise : S, CLASSES, COLORS, fmt, total */
-function home() {
-   const cur = S.trim.find(t => t.s === "Ouvert");
-   return `<div class="grid2"><div class="card"><span class="mute">Élèves</span><div class="big">${S.students.length}</div><span class="pill ok">↑ 12 % ce trimestre</span></div>
-<div class="card"><span class="mute">Paiements reçus</span><div class="big" style="font-size:19px">${fmt(total())}</div><span class="pill ok">${S.pays.length} transaction(s)</span></div></div>
+/* VUE TABLEAU DE BORD : élèves, paiements reçus, en attente, en retard, dernières activités, classes.
+   Expose : home()   Utilise : S, status, paidBy, total, fmt (utils), CLASSES, COLORS */
+function home(){const L=S.students.map(s=>status(paidBy(s.id))),n=k=>L.filter(x=>x===k).length;
+const can=["admin","cmp"].includes(S.user.role),tile=(l,v,st,go,sub)=>{const t=go?"button":"div";return `<${t} class="card" ${go?`data-a="${go[0]}" data-v="${go[1]}"`:""}><span class="mute">${l}</span><div class="big" style="${st}">${v}</div>${sub?`<span class="mute">${sub}</span>`:""}</${t}>`};
+return `<div class="grid2">${tile("Élèves",S.students.length,"",["go","eleves"])}${can?`${tile("Paiements reçus",fmt(total()),"font-size:19px",can?["go","rapports"]:null)}${tile("Paiements en attente",n("En attente"),"color:var(--warn)",can?["hf2","En attente"]:null,"élèves")}${tile("En retard",n("En retard"),"color:var(--bad)",can?["hf2","En retard"]:null,"élèves")}`:tile("Classes",CLASSES.length,"",["go","eleves"])}</div>
 <button class="btn" data-a="go" data-v="eleves">Gérer les élèves</button>
-<h3>Mes classes</h3><div class="card">${CLASSES.map((c, i) => `<button class="row" data-a="cls" data-v="${c}"><span class="av" style="background:${COLORS[i]}">${c.slice(0, 2)}</span><span class="grow"><b>${c}</b><span class="mute">${S.students.filter(s => s.cls === c).length} élèves</span></span>›</button>`).join("")}</div>
-<div class="card"><b>${cur ? cur.n : "Aucun trimestre ouvert"}</b><div class="mute">${cur ? cur.d : ""}</div><div class="bar"><i style="width:68%"></i></div><span class="mute">68 % écoulé</span></div>`
-}
+<div class="card" style="margin-top:12px"><b>Dernières activités</b>${(S.log||[]).slice(0,5).map(a=>`<div class="row" style="cursor:default"><span class="grow"><b style="font-weight:600">${a.t}</b><span class="mute">${a.d}</span></span></div>`).join("")||`<p class="mute">Aucune activité pour l’instant.</p>`}</div>
+<h3>Mes classes</h3><div class="card">${CLASSES.map((c,i)=>`<button class="row" data-a="cls" data-v="${c}"><span class="av" style="background:${COLORS[i%6]}">${c.slice(0,2)}</span><span class="grow"><b>${c}</b><span class="mute">${S.students.filter(s=>s.cls===c).length} élèves</span></span>›</button>`).join("")}</div>`}

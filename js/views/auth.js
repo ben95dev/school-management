@@ -1,13 +1,21 @@
-/* VUE CONNEXION : choix de l'école, onglets Personnel/Élève.
-   Expose : loginView()
-   Utilise : S, SCHOOLS */
-function loginView() {
-   const pers = S.loginTab === "pers";
-   return `<header class="top"><h1>School Management</h1><p>Application de gestion scolaire</p></header>
-<div class="login"><h2 style="margin:6px 0 2px">Bon retour !</h2><p class="mute" style="margin:0 0 12px">Connectez-vous pour accéder à votre espace.</p>
-<div class="seg"><button class="${pers ? "on" : ""}" data-a="lt" data-v="pers">Personnel</button><button class="${pers ? "" : "on"}" data-a="lt" data-v="el">Élève / Parent</button></div>
-<label for="sc">Choisir l’établissement</label><select id="sc">${SCHOOLS.map((s, i) => `<option value="${i}" ${s === S.school ? "selected" : ""}>${s.n} — ${s.l}</option>`).join("")}</select>
-<label for="mat">Matricule</label><input id="mat" placeholder="${pers ? "Ex : ENS-2024-001" : "Ex : ELV-2024-128"}" autocomplete="username">
-<label for="pw">Mot de passe</label><input id="pw" type="password" placeholder="4 caractères minimum" autocomplete="current-password">
-<button class="btn" data-a="login">Se connecter</button>
-<p class="mute" style="text-align:center">Le préfixe du matricule détermine le rôle :<br>ENS enseignant, SEC secrétariat, CMP comptable, ELV élève, PAR parent, SUP super administrateur, autre = administrateur.</p></div>`}
+/* VUE CONNEXION : connexion, mot de passe oublié, réinitialisation, changement obligatoire.
+   Expose : loginView()   Utilise : S.lmode, S.loginTab, SCHOOLS ; actions dans api.js */
+function loginView(){const m=S.user&&S.user.must?"change":(S.lmode||"login"),pers=S.loginTab==="pers",sup=S.loginTab==="sup",gen=sup||S.pickSuper||!S.school;
+const HU=[["#0a1f8f","#1747e6"],["#4a1a9e","#7c3aed"],["#075e54","#0e9f8e"],["#9a4a07","#e07b1a"]],hc=HU[Math.max(0,SCHOOLS.findIndex(s=>S.school&&s.id===S.school.id))%4];
+const head=`<header class="top" style="background:linear-gradient(135deg,${hc[0]},${hc[1]} 60%,#22b6d8)"><h1>${gen?"School Management":S.school.n}</h1><p>${gen?(sup?"Administration du réseau d’établissements":"Application de gestion scolaire"):S.school.l}</p></header>`;
+const sel=`<label for="sc">Établissement</label><select id="sc">${SCHOOLS.map(s=>`<option value="${s.id}" ${S.school&&s.id===S.school.id&&!S.pickSuper?"selected":""}>${s.n} — ${s.l}</option>`).join("")}</select>`;
+const pw=(id,l,ac)=>`<label for="${id}">${l}</label><input id="${id}" type="password" autocomplete="${ac}">`;
+if(m==="change")return head+`<div class="login"><h2>Choisissez votre mot de passe</h2><p class="mute">Votre mot de passe est provisoire. Il doit contenir au moins 8 caractères.</p>${pw("p0","Mot de passe actuel","current-password")}${pw("p1","Nouveau mot de passe","new-password")}${pw("p2","Confirmer le nouveau mot de passe","new-password")}<button class="btn" data-a="chpw">Enregistrer</button></div>`;
+if(m==="forgot")return head+`<div class="login"><button class="back" data-a="lmode" data-v="login">‹ Retour</button><h2>Mot de passe oublié</h2>${sel.replace(`<select id="sc">`,`<select id="sc"><option value="*" ${S.pickSuper?"selected":""}>Super administrateur (aucune école)</option>`)}<label for="mat">Matricule</label><input id="mat" autocomplete="username"><button class="btn" data-a="forgot">Recevoir un code</button><button class="btn alt" data-a="lmode" data-v="reset">J’ai déjà un code</button></div>`;
+if(m==="reset")return head+`<div class="login"><button class="back" data-a="lmode" data-v="login">‹ Retour</button><h2>Nouveau mot de passe</h2>${sel.replace(`<select id="sc">`,`<select id="sc"><option value="*" ${S.pickSuper?"selected":""}>Super administrateur (aucune école)</option>`)}<label for="mat">Matricule</label><input id="mat"><label for="cd">Code à 6 chiffres</label><input id="cd" inputmode="numeric" maxlength="6">${pw("p1","Nouveau mot de passe (8 caractères minimum)","new-password")}<button class="btn" data-a="doreset">Changer le mot de passe</button></div>`;
+return head+`<div class="login">${S.offline?`<div class="card"><span class="pill bad">Serveur injoignable</span><p class="mute">L’application ne peut pas joindre son serveur. Vérifiez l’adresse API_BASE dans js/settings.js, puis rechargez la page.</p></div>`:""}<h2 style="margin:6px 0 2px">Bon retour !</h2><p class="mute" style="margin:0 0 12px">Connectez-vous pour accéder à votre espace.</p>
+<div class="seg"><button class="${pers?"on":""}" data-a="lt" data-v="pers">Personnel</button><button class="${!pers&&!sup?"on":""}" data-a="lt" data-v="el">Élève / Parent</button><button class="${sup?"on":""}" data-a="lt" data-v="sup">Super admin</button></div><div id="schw" style="display:${sup?"none":"block"}">${sel}</div><p id="supn" class="mute" style="display:${sup?"block":"none"}">Le super administrateur n’a pas besoin de choisir d’école : il les crée et les gère toutes.</p>
+<label for="mat">Matricule</label><input id="mat" placeholder="${sup?"Votre identifiant":pers?"Ex : ENS-2024-001":"Ex : ELV-2024-128"}" autocomplete="username" autocapitalize="characters"><p id="rh" class="mute" style="margin:4px 0 0;min-height:18px"></p>${pw("pw","Mot de passe","current-password")}
+<button class="btn" data-a="login">Se connecter</button><p class="mute" style="font-size:12px;margin:10px 0 0">Votre rôle est reconnu à votre matricule : ${ROLE_RULE}.</p><div class="grid2"><button class="btn alt" data-a="bio">Biométrie</button><button class="btn alt" data-a="lmode" data-v="forgot">Mot de passe oublié ?</button></div></div>`}
+
+/* Quand on tape le matricule, le rôle est reconnu à son préfixe : l'onglet et le choix d'école s'adaptent tout seuls (sans effacer la saisie). */
+function syncLogin(v){const m=String(v||"").trim(),r=role(m),tb=m?tabOf(m,S.loginTab):S.loginTab;S.loginTab=tb;
+ document.querySelectorAll(".seg button").forEach(b=>b.classList.toggle("on",b.dataset.v===tb));
+ const sw=document.getElementById("schw"),sn=document.getElementById("supn"),h=document.getElementById("rh");
+ if(sw)sw.style.display=tb==="sup"?"none":"block";if(sn)sn.style.display=tb==="sup"?"block":"none";
+ if(h)h.textContent=!m?"":"Rôle reconnu : "+(r==="admin"?"administrateur ou super administrateur (selon le compte)":ROLES[r])}
